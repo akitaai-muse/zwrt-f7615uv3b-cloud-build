@@ -1,9 +1,6 @@
 CONFIG_TARGET_zte=y
 CONFIG_TARGET_zte_zx279133=y
-CONFIG_TARGET_MULTI_PROFILE=y
-CONFIG_TARGET_DEVICE_zte_zx279133_DEVICE_zte_f7615uv3b=y
-CONFIG_TARGET_PER_DEVICE_ROOTFS=y
-CONFIG_TARGET_DEVICE_PACKAGES_zte_zx279133_DEVICE_zte_f7615uv3b="etherwake htop iperf3 luci-app-wol luci-i18n-wol-zh-cn nano rsync -firewall"
+CONFIG_TARGET_zte_zx279133_DEVICE_zte_f7615uv3b=y
 CONFIG_DEVEL=y
 CONFIG_AUTOREMOVE=y
 # CONFIG_BPF_TOOLCHAIN_BUILD_LLVM is not set
@@ -64,10 +61,3 @@ CONFIG_USE_LLVM_HOST=y
 # CONFIG_PACKAGE_miniupnpd-nftables is not set
 # CONFIG_PACKAGE_luci-app-upnp is not set
 # CONFIG_PACKAGE_firewall is not set
-CONFIG_DEFAULT_etherwake=y
-CONFIG_DEFAULT_htop=y
-CONFIG_DEFAULT_iperf3=y
-CONFIG_DEFAULT_luci-app-wol=y
-CONFIG_DEFAULT_luci-i18n-wol-zh-cn=y
-CONFIG_DEFAULT_nano=y
-CONFIG_DEFAULT_rsync=y
