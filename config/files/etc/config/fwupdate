@@ -1,0 +1,3 @@
+config fwupdate 'main'
+	option auto_check '0'
+	option repo 'akitaai-muse/zwrt-f7615uv3b-cloud-build'
