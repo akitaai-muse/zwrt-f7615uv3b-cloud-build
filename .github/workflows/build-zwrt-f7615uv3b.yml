@@ -121,6 +121,33 @@ jobs:
           ./scripts/feeds update -a
           ./scripts/feeds install -a
           make defconfig
+          if [ "$PROFILE_MODE" = "optimized" ]; then
+            # Feed package selections can be dropped by the first defconfig
+            # (runs #2-#10: wol/htop/iperf3/nano/rsync missing). Rewrite the
+            # selections now that feed metadata exists, re-expand, then fail
+            # fast within minutes if they are still not selected.
+            grep -E '^CONFIG_(PACKAGE_|HTOP_|RSYNC_)' "$GITHUB_WORKSPACE/config/$PROFILE_MODE.diffconfig" >> .config
+            yes '' | make oldconfig >/dev/null || true
+            echo "--- required package check ---"
+            missing=""
+            for p in luci-app-wol etherwake htop iperf3 nano rsync; do
+              if grep -qx "CONFIG_PACKAGE_${p}=y" .config; then
+                echo "OK      CONFIG_PACKAGE_${p}=y"
+              else
+                echo "MISSING CONFIG_PACKAGE_${p}"
+                grep -E "^#? ?CONFIG_PACKAGE_${p}(=| is not set)" .config || echo "  (symbol absent entirely)"
+                missing="$missing $p"
+              fi
+            done
+            if [ -n "$missing" ]; then
+              echo "FAIL: missing:$missing" >&2
+              echo "--- feeds index lookup ---"
+              for p in $missing; do
+                grep -rE "^Package: ${p}$" feeds/ 2>/dev/null | head -3 || echo "  $p not in feeds index"
+              done
+              exit 1
+            fi
+          fi
           echo "--- effective target/device selection ---"
           grep -E '^CONFIG_TARGET(_DEVICE)?_' .config || true
           grep -qE '^CONFIG_TARGET(_DEVICE)?_zte_zx279133_DEVICE_zte_f7615uv3b=y' .config
