@@ -1,7 +1,9 @@
 name: Build ZWRT F7615UV3b (pinned reproduction)
 
-# Push to main (config/workflow changes) or manual trigger. Defaults reproduce
-# the flashed firmware build: upstream 15f21c4a + pinned feeds + exact config.
+# Push to main (config/workflow changes) or manual trigger. Defaults build
+# upstream d8a3519 (2026-12-24 MT7916/WOE Wi-Fi fixes) + pinned feeds.
+# optimized keeps ttyd for debugging (remove in a later build once stable);
+# UPnP stays removed.
 "on":
   push:
     branches: [main]
@@ -13,10 +15,10 @@ name: Build ZWRT F7615UV3b (pinned reproduction)
       upstream_ref:
         description: "fxfall/ZWRT commit (full or short hex SHA)"
         required: true
-        default: "15f21c4a1342346522f4a75b22f34eea509386d6"
+        default: "d8a351989e376e74d902a79430b51c3d828ba9c9"
         type: string
       profile_mode:
-        description: "optimized = single device, no ttyd/UPnP; exact-multi = same 5-device build; f7615-only = single device, original packages"
+        description: "optimized = single device, ttyd kept, no UPnP; exact-multi = same 5-device build; f7615-only = single device, original packages"
         required: true
         default: "optimized"
         type: choice
@@ -29,7 +31,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: zwrt-f7615uv3b-${{ inputs.upstream_ref || '15f21c4a1342346522f4a75b22f34eea509386d6' }}-${{ inputs.profile_mode || 'optimized' }}
+  group: zwrt-f7615uv3b-${{ inputs.upstream_ref || 'd8a351989e376e74d902a79430b51c3d828ba9c9' }}-${{ inputs.profile_mode || 'optimized' }}
   cancel-in-progress: false
 
 jobs:
@@ -37,12 +39,12 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 360
     env:
-      UPSTREAM_REF: ${{ inputs.upstream_ref || '15f21c4a1342346522f4a75b22f34eea509386d6' }}
+      UPSTREAM_REF: ${{ inputs.upstream_ref || 'd8a351989e376e74d902a79430b51c3d828ba9c9' }}
       PROFILE_MODE: ${{ inputs.profile_mode || 'optimized' }}
-      # Matches the flashed package build timestamp; improves reproducibility.
+      # Matches the upstream commit timestamp; improves reproducibility.
       # Bit-identical output is still not guaranteed (build host, toolchain paths).
-      SOURCE_DATE_EPOCH: "1797390475"
-      KBUILD_BUILD_TIMESTAMP: "Wed Dec 16 03:07:55 2026"
+      SOURCE_DATE_EPOCH: "1798120339"
+      KBUILD_BUILD_TIMESTAMP: "Thu Dec 24 13:52:19 2026"
       KBUILD_BUILD_USER: "runner"
       CCACHE_DIR: ${{ github.workspace }}/.ccache
     steps:
@@ -130,7 +132,7 @@ jobs:
             yes '' | make oldconfig >/dev/null || true
             echo "--- required package check ---"
             missing=""
-            for p in luci-app-wol etherwake htop iperf3 nano rsync; do
+            for p in luci-app-wol etherwake htop iperf3 nano rsync ttyd luci-app-ttyd luci-app-zte-iptv zte-iptv-msd fwupdate luci-app-fwupdate; do
               if grep -qx "CONFIG_PACKAGE_${p}=y" .config; then
                 echo "OK      CONFIG_PACKAGE_${p}=y"
               else
