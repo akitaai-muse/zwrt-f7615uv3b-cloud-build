@@ -1,3 +1,4 @@
 config fwupdate 'main'
-	option auto_check '0'
+	option auto_check '1'
 	option repo 'akitaai-muse/zwrt-f7615uv3b-cloud-build'
+	option device_match 'f7615uv3b'

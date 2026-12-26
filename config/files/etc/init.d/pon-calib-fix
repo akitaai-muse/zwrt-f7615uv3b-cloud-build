@@ -1,0 +1,19 @@
+#!/bin/sh /etc/rc.common
+START=99
+start() {
+  (
+    sleep 20
+    [ "$(uci -q get pon.main.enabled)" = "1" ] || exit 0
+    logger -t pon-calib-fix "applying EPON calibration workaround"
+    uci set pon.main.mode='10gepon_asym'
+    uci set pon.main.auto_calibrate='1'
+    uci commit pon
+    /usr/sbin/zte-pon-mgr apply
+    sleep 5
+    uci set pon.main.auto_calibrate='0'
+    uci set pon.main.mode='xgpon'
+    uci commit pon
+    /usr/sbin/zte-pon-mgr apply
+    logger -t pon-calib-fix "done, back to XG-PON"
+  ) &
+}
