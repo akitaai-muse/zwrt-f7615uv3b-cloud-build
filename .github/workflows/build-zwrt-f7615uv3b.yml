@@ -1,7 +1,7 @@
 name: Build ZWRT F7615UV3b (pinned reproduction)
 
 # Push to main (config/workflow changes) or manual trigger. Defaults build
-# upstream d8a3519 (2026-12-24 MT7916/WOE Wi-Fi fixes) + pinned feeds.
+# upstream f12059a (2026-12-25 ZX279133/PON/IPTV/Wi-Fi/security fixes) + pinned feeds.
 # optimized keeps ttyd for debugging (remove in a later build once stable);
 # UPnP stays removed.
 "on":
@@ -15,7 +15,7 @@ name: Build ZWRT F7615UV3b (pinned reproduction)
       upstream_ref:
         description: "fxfall/ZWRT commit (full or short hex SHA)"
         required: true
-        default: "d8a351989e376e74d902a79430b51c3d828ba9c9"
+        default: "f12059ad47530a5c5143e840709e780cfb5a37b4"
         type: string
       profile_mode:
         description: "optimized = single device, ttyd kept, no UPnP; exact-multi = same 5-device build; f7615-only = single device, original packages"
@@ -31,7 +31,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: zwrt-f7615uv3b-${{ inputs.upstream_ref || 'd8a351989e376e74d902a79430b51c3d828ba9c9' }}-${{ inputs.profile_mode || 'optimized' }}
+  group: zwrt-f7615uv3b-${{ inputs.upstream_ref || 'f12059ad47530a5c5143e840709e780cfb5a37b4' }}-${{ inputs.profile_mode || 'optimized' }}
   cancel-in-progress: false
 
 jobs:
@@ -39,12 +39,12 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 360
     env:
-      UPSTREAM_REF: ${{ inputs.upstream_ref || 'd8a351989e376e74d902a79430b51c3d828ba9c9' }}
+      UPSTREAM_REF: ${{ inputs.upstream_ref || 'f12059ad47530a5c5143e840709e780cfb5a37b4' }}
       PROFILE_MODE: ${{ inputs.profile_mode || 'optimized' }}
       # Matches the upstream commit timestamp; improves reproducibility.
       # Bit-identical output is still not guaranteed (build host, toolchain paths).
-      SOURCE_DATE_EPOCH: "1798120339"
-      KBUILD_BUILD_TIMESTAMP: "Thu Dec 24 13:52:19 2026"
+      SOURCE_DATE_EPOCH: "1798211416"
+      KBUILD_BUILD_TIMESTAMP: "Fri Dec 25 15:10:16 2026"
       KBUILD_BUILD_USER: "runner"
       CCACHE_DIR: ${{ github.workspace }}/.ccache
     steps:
@@ -105,6 +105,16 @@ jobs:
           git checkout --detach "$UPSTREAM_REF"
           git rev-parse HEAD
           git log -1 --oneline
+          # DISTRIB_REVISION comes from scripts/getver.sh (%R), not from
+          # CONFIG_VERSION_CODE (%C). A top-level "version" file is
+          # getver.sh's documented override: write the real total commit
+          # count so the image revision exactly matches the release asset
+          # name (run #14 mismatch made fwupdate re-offer the same build).
+          rev_count="$(git rev-list --count HEAD)"
+          rev_short="$(git rev-parse --short=7 HEAD)"
+          printf 'r%s-%s\n' "$rev_count" "$rev_short" > version
+          echo "revision: $(cat version) (getver: $(./scripts/getver.sh))"
+          test "$(./scripts/getver.sh)" = "$(cat version)"
 
       - name: Apply pinned feeds and config
         shell: bash
@@ -113,11 +123,24 @@ jobs:
           cp config/feeds.conf.pinned zwrt/feeds.conf
           cat zwrt/feeds.conf
           cp "config/$PROFILE_MODE.diffconfig" zwrt/.config
+          # Optimized build: ship fwupdate defaults (auto-check on, own
+          # repo, device_match keyword) instead of upstream
+          # cnjn/immortalwrt, plus the non-secret pon-calib-fix boot
+          # script baked into the image with its S99 link (keep-settings
+          # upgrades wipe hand-added init scripts not in sysupgrade.conf;
+          # run #14 lesson). No token/key/password file is ever overlaid.
+          # exact-multi stays untouched for faithful reproduction.
           if [ "$PROFILE_MODE" = "optimized" ]; then
             mkdir -p zwrt/files
             cp -r config/files/. zwrt/files/
+            chmod +x zwrt/files/etc/init.d/pon-calib-fix
+            mkdir -p zwrt/files/etc/rc.d
+            ln -sf ../init.d/pon-calib-fix zwrt/files/etc/rc.d/S99pon-calib-fix
             echo "--- fwupdate overlay ---"
             cat zwrt/files/etc/config/fwupdate
+            echo "--- pon-calib-fix overlay ---"
+            ls -l zwrt/files/etc/init.d/pon-calib-fix zwrt/files/etc/rc.d/S99pon-calib-fix
+            grep -q '^START=99' zwrt/files/etc/init.d/pon-calib-fix
           fi
           cd zwrt
           ./scripts/feeds update -a
@@ -149,6 +172,15 @@ jobs:
               done
               exit 1
             fi
+          fi
+          if [ "$PROFILE_MODE" = "optimized" ]; then
+            echo "--- version code check ---"
+            expected_revision="$(cat version)"
+            grep -E '^CONFIG_(IMAGEOPT|VERSIONOPT|VERSION_CODE)=' .config
+            grep -qx 'CONFIG_IMAGEOPT=y' .config
+            grep -qx 'CONFIG_VERSIONOPT=y' .config
+            grep -qx "CONFIG_VERSION_CODE=\"$expected_revision\"" .config
+            echo "VERSION_CODE matches revision $expected_revision"
           fi
           echo "--- effective target/device selection ---"
           grep -E '^CONFIG_TARGET(_DEVICE)?_' .config || true
@@ -192,6 +224,7 @@ jobs:
           {
             echo "upstream_ref=$UPSTREAM_REF"
             echo "profile_mode=$PROFILE_MODE"
+            echo "revision=$(cat zwrt/version)"
             echo "note=rebuild hashes normally differ from the flashed package; compare board/DT/packages, not hash equality"
           } > "$out/BUILD-INFO.txt"
 
