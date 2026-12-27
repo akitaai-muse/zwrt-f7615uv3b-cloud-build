@@ -2,6 +2,7 @@ name: Build ZWRT F7615UV3b (pinned reproduction)
 
 # Push to main (config/workflow changes) or manual trigger. Defaults build
 # upstream b3bbdd6 (2026-12-26 IPTV MSD/Wi-Fi/hostapd/ZX279133 fixes) + pinned feeds.
+# PassWall + sing-box added 2026-12-27 for guest Wi-Fi VLESS subscription split routing.
 # optimized keeps ttyd for debugging (remove in a later build once stable);
 # UPnP stays removed.
 "on":
@@ -155,7 +156,7 @@ jobs:
             yes '' | make oldconfig >/dev/null || true
             echo "--- required package check ---"
             missing=""
-            for p in luci-app-wol etherwake htop iperf3 nano rsync ttyd luci-app-ttyd luci-app-zte-iptv zte-iptv-msd fwupdate luci-app-fwupdate; do
+            for p in luci-app-wol etherwake htop iperf3 nano rsync ttyd luci-app-ttyd luci-app-zte-iptv zte-iptv-msd fwupdate luci-app-fwupdate luci-app-passwall luci-i18n-passwall-zh-cn sing-box; do
               if grep -qx "CONFIG_PACKAGE_${p}=y" .config; then
                 echo "OK      CONFIG_PACKAGE_${p}=y"
               else
