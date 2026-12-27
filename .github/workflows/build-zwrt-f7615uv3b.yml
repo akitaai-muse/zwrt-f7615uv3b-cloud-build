@@ -1,7 +1,7 @@
 name: Build ZWRT F7615UV3b (pinned reproduction)
 
 # Push to main (config/workflow changes) or manual trigger. Defaults build
-# upstream f12059a (2026-12-25 ZX279133/PON/IPTV/Wi-Fi/security fixes) + pinned feeds.
+# upstream b3bbdd6 (2026-12-26 IPTV MSD/Wi-Fi/hostapd/ZX279133 fixes) + pinned feeds.
 # optimized keeps ttyd for debugging (remove in a later build once stable);
 # UPnP stays removed.
 "on":
@@ -15,7 +15,7 @@ name: Build ZWRT F7615UV3b (pinned reproduction)
       upstream_ref:
         description: "fxfall/ZWRT commit (full or short hex SHA)"
         required: true
-        default: "f12059ad47530a5c5143e840709e780cfb5a37b4"
+        default: "b3bbdd69ff3f9d1de95e8ab4d20d217a054fbe67"
         type: string
       profile_mode:
         description: "optimized = single device, ttyd kept, no UPnP; exact-multi = same 5-device build; f7615-only = single device, original packages"
@@ -31,7 +31,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: zwrt-f7615uv3b-${{ inputs.upstream_ref || 'f12059ad47530a5c5143e840709e780cfb5a37b4' }}-${{ inputs.profile_mode || 'optimized' }}
+  group: zwrt-f7615uv3b-${{ inputs.upstream_ref || 'b3bbdd69ff3f9d1de95e8ab4d20d217a054fbe67' }}-${{ inputs.profile_mode || 'optimized' }}
   cancel-in-progress: false
 
 jobs:
@@ -39,12 +39,12 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 360
     env:
-      UPSTREAM_REF: ${{ inputs.upstream_ref || 'f12059ad47530a5c5143e840709e780cfb5a37b4' }}
+      UPSTREAM_REF: ${{ inputs.upstream_ref || 'b3bbdd69ff3f9d1de95e8ab4d20d217a054fbe67' }}
       PROFILE_MODE: ${{ inputs.profile_mode || 'optimized' }}
       # Matches the upstream commit timestamp; improves reproducibility.
       # Bit-identical output is still not guaranteed (build host, toolchain paths).
-      SOURCE_DATE_EPOCH: "1798211416"
-      KBUILD_BUILD_TIMESTAMP: "Fri Dec 25 15:10:16 2026"
+      SOURCE_DATE_EPOCH: "1798302887"
+      KBUILD_BUILD_TIMESTAMP: "Sat Dec 26 16:34:47 2026"
       KBUILD_BUILD_USER: "runner"
       CCACHE_DIR: ${{ github.workspace }}/.ccache
     steps:
