@@ -1,7 +1,7 @@
 name: Build ZWRT F7615UV3b (pinned reproduction)
 
 # Push to main (config/workflow changes) or manual trigger. Defaults build
-# upstream b3bbdd6 (2026-12-26 IPTV MSD/Wi-Fi/hostapd/ZX279133 fixes) + pinned feeds.
+# upstream c5764c3 (2026-12-27 GN28L96/97 PON calibration fallback #656/#562, IPTV token/EPG split, ZX279133 queues) + pinned feeds.
 # PassWall + sing-box added 2026-12-27 for guest Wi-Fi VLESS subscription split routing.
 # optimized keeps ttyd for debugging (remove in a later build once stable);
 # UPnP stays removed.
@@ -16,7 +16,7 @@ name: Build ZWRT F7615UV3b (pinned reproduction)
       upstream_ref:
         description: "fxfall/ZWRT commit (full or short hex SHA)"
         required: true
-        default: "b3bbdd69ff3f9d1de95e8ab4d20d217a054fbe67"
+        default: "c5764c3e848919c5e3c1ffaf8b5f1630f5f5dc76"
         type: string
       profile_mode:
         description: "optimized = single device, ttyd kept, no UPnP; exact-multi = same 5-device build; f7615-only = single device, original packages"
@@ -32,7 +32,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: zwrt-f7615uv3b-${{ inputs.upstream_ref || 'b3bbdd69ff3f9d1de95e8ab4d20d217a054fbe67' }}-${{ inputs.profile_mode || 'optimized' }}
+  group: zwrt-f7615uv3b-${{ inputs.upstream_ref || 'c5764c3e848919c5e3c1ffaf8b5f1630f5f5dc76' }}-${{ inputs.profile_mode || 'optimized' }}
   cancel-in-progress: false
 
 jobs:
@@ -40,12 +40,12 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 360
     env:
-      UPSTREAM_REF: ${{ inputs.upstream_ref || 'b3bbdd69ff3f9d1de95e8ab4d20d217a054fbe67' }}
+      UPSTREAM_REF: ${{ inputs.upstream_ref || 'c5764c3e848919c5e3c1ffaf8b5f1630f5f5dc76' }}
       PROFILE_MODE: ${{ inputs.profile_mode || 'optimized' }}
       # Matches the upstream commit timestamp; improves reproducibility.
       # Bit-identical output is still not guaranteed (build host, toolchain paths).
-      SOURCE_DATE_EPOCH: "1798302887"
-      KBUILD_BUILD_TIMESTAMP: "Sat Dec 26 16:34:47 2026"
+      SOURCE_DATE_EPOCH: "1798392553"
+      KBUILD_BUILD_TIMESTAMP: "Sun Dec 27 17:29:13 2026"
       KBUILD_BUILD_USER: "runner"
       CCACHE_DIR: ${{ github.workspace }}/.ccache
     steps:
