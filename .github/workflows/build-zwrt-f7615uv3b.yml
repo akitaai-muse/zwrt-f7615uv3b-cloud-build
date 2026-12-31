@@ -1,8 +1,8 @@
 name: Build ZWRT F7615UV3b (pinned reproduction)
 
 # Push to main (config/workflow changes) or manual trigger. Defaults build
-# upstream 0202a35 (2026-12-29 IPTV bridge-port preservation, NPU FDB /
-# hardening, SQM shaper follow, mt76 L1 recovery restart) + pinned feeds.
+# upstream dda6f91 on master (2026-12-31 F7615 LEDs, PON fixes, Wi-Fi WED
+# hardening; WireGuard explicitly selected, upstream dropped its defaults).
 # PassWall + sing-box added 2026-12-27 for guest Wi-Fi VLESS subscription split routing.
 # optimized keeps ttyd for debugging (remove in a later build once stable);
 # UPnP stays removed.
@@ -17,7 +17,7 @@ name: Build ZWRT F7615UV3b (pinned reproduction)
       upstream_ref:
         description: "fxfall/ZWRT commit (full or short hex SHA)"
         required: true
-        default: "0202a35d5051ee2ded629551ddfcebefeb9e7df8"
+        default: "dda6f91730f4479abc6a200732aeb016832c5c82"
         type: string
       profile_mode:
         description: "optimized = single device, ttyd kept, no UPnP; exact-multi = same 5-device build; f7615-only = single device, original packages"
@@ -33,7 +33,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: zwrt-f7615uv3b-${{ inputs.upstream_ref || '0202a35d5051ee2ded629551ddfcebefeb9e7df8' }}-${{ inputs.profile_mode || 'optimized' }}
+  group: zwrt-f7615uv3b-${{ inputs.upstream_ref || 'dda6f91730f4479abc6a200732aeb016832c5c82' }}-${{ inputs.profile_mode || 'optimized' }}
   cancel-in-progress: false
 
 jobs:
@@ -41,12 +41,12 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 360
     env:
-      UPSTREAM_REF: ${{ inputs.upstream_ref || '0202a35d5051ee2ded629551ddfcebefeb9e7df8' }}
+      UPSTREAM_REF: ${{ inputs.upstream_ref || 'dda6f91730f4479abc6a200732aeb016832c5c82' }}
       PROFILE_MODE: ${{ inputs.profile_mode || 'optimized' }}
       # Matches the upstream commit timestamp; improves reproducibility.
       # Bit-identical output is still not guaranteed (build host, toolchain paths).
-      SOURCE_DATE_EPOCH: "1798560768"
-      KBUILD_BUILD_TIMESTAMP: "Tue Dec 29 16:12:48 2026"
+      SOURCE_DATE_EPOCH: "1798677886"
+      KBUILD_BUILD_TIMESTAMP: "Thu Dec 31 08:44:46 2026"
       KBUILD_BUILD_USER: "runner"
       CCACHE_DIR: ${{ github.workspace }}/.ccache
     steps:
@@ -157,7 +157,7 @@ jobs:
             yes '' | make oldconfig >/dev/null || true
             echo "--- required package check ---"
             missing=""
-            for p in luci-app-wol etherwake htop iperf3 nano rsync ttyd luci-app-ttyd luci-app-zte-iptv zte-iptv-msd fwupdate luci-app-fwupdate luci-app-passwall luci-i18n-passwall-zh-cn sing-box; do
+            for p in luci-app-wol etherwake htop iperf3 nano rsync ttyd luci-app-ttyd luci-app-zte-iptv zte-iptv-msd fwupdate luci-app-fwupdate luci-app-passwall luci-i18n-passwall-zh-cn sing-box kmod-wireguard wireguard-tools luci-proto-wireguard; do
               if grep -qx "CONFIG_PACKAGE_${p}=y" .config; then
                 echo "OK      CONFIG_PACKAGE_${p}=y"
               else
