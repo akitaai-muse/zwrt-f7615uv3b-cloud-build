@@ -1,11 +1,12 @@
 name: Build ZWRT F7615UV3b (pinned reproduction)
 
 # Push to main (config/workflow changes) or manual trigger. Defaults build
-# upstream ae810f2 on master with dc3f16e reverted (run #23, 2027-01-01:
-# device stuck at PON O3 after run #22, PLOAM rx=216 tx=0; dc3f16e added
-# Burst_Profile filtering + PLOAM 0x17 ignore in the registration path.
-# Revert restores run #18 registration behaviour, keeps all other run #22
-# upgrades. Reverse patch verified clean against ae810f2 locally.)
+# upstream ae810f2 on master with dc3f16e + 0299e01 reverted (run #24,
+# 2027-01-02: device stuck at PON O3 after run #22, PLOAM rx=216 tx=0;
+# run #23 reverted dc3f16e only and was still O3, so dc3f16e is exonerated
+# as sole cause. 0299e01 added 10G-EPON/1G-EPON MAC init (+1136 lines in
+# nnp_pon_hw.c); the calibration script borrows 10G-EPON mode, so this is
+# the next suspect. Both reverse patches verified clean locally.)
 # PassWall + sing-box added 2026-12-27 for guest Wi-Fi VLESS subscription split routing.
 # optimized keeps ttyd for debugging (remove in a later build once stable);
 # UPnP stays removed.
@@ -25,7 +26,7 @@ name: Build ZWRT F7615UV3b (pinned reproduction)
       revert_commits:
         description: "Space-separated upstream commits to git-revert after checkout (empty = none)"
         required: false
-        default: "dc3f16ec95f7c89487e3c4ed5c8a1214ee6268b4"
+        default: "dc3f16ec95f7c89487e3c4ed5c8a1214ee6268b4 0299e01826bb6b2c6788641cfe3f2b3b340c5902"
         type: string
       profile_mode:
         description: "optimized = single device, ttyd kept, no UPnP; exact-multi = same 5-device build; f7615-only = single device, original packages"
@@ -41,7 +42,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: zwrt-f7615uv3b-${{ inputs.upstream_ref || 'ae810f2a26f1219daeb5511364e85dbf41ab6e49' }}-${{ inputs.profile_mode || 'optimized' }}-${{ inputs.revert_commits || 'dc3f16ec95f7c89487e3c4ed5c8a1214ee6268b4' }}
+  group: zwrt-f7615uv3b-${{ inputs.upstream_ref || 'ae810f2a26f1219daeb5511364e85dbf41ab6e49' }}-${{ inputs.profile_mode || 'optimized' }}-${{ inputs.revert_commits || 'dc3f16ec95f7c89487e3c4ed5c8a1214ee6268b4 0299e01826bb6b2c6788641cfe3f2b3b340c5902' }}
   cancel-in-progress: false
 
 jobs:
@@ -51,7 +52,7 @@ jobs:
     env:
       UPSTREAM_REF: ${{ inputs.upstream_ref || 'ae810f2a26f1219daeb5511364e85dbf41ab6e49' }}
       PROFILE_MODE: ${{ inputs.profile_mode || 'optimized' }}
-      REVERT_COMMITS: ${{ inputs.revert_commits || 'dc3f16ec95f7c89487e3c4ed5c8a1214ee6268b4' }}
+      REVERT_COMMITS: ${{ inputs.revert_commits || 'dc3f16ec95f7c89487e3c4ed5c8a1214ee6268b4 0299e01826bb6b2c6788641cfe3f2b3b340c5902' }}
       # Matches the upstream commit timestamp; improves reproducibility.
       # Bit-identical output is still not guaranteed (build host, toolchain paths).
       SOURCE_DATE_EPOCH: "1798740900"
