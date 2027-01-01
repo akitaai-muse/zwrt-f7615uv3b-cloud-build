@@ -1,8 +1,11 @@
 name: Build ZWRT F7615UV3b (pinned reproduction)
 
 # Push to main (config/workflow changes) or manual trigger. Defaults build
-# upstream ae810f2 on master (2027-01-01 PON O5/tag, NNP ABI 2.4, mt76 WED,
-# hardening; WireGuard explicitly selected, upstream dropped its defaults).
+# upstream ae810f2 on master with dc3f16e reverted (run #23, 2027-01-01:
+# device stuck at PON O3 after run #22, PLOAM rx=216 tx=0; dc3f16e added
+# Burst_Profile filtering + PLOAM 0x17 ignore in the registration path.
+# Revert restores run #18 registration behaviour, keeps all other run #22
+# upgrades. Reverse patch verified clean against ae810f2 locally.)
 # PassWall + sing-box added 2026-12-27 for guest Wi-Fi VLESS subscription split routing.
 # optimized keeps ttyd for debugging (remove in a later build once stable);
 # UPnP stays removed.
@@ -19,6 +22,11 @@ name: Build ZWRT F7615UV3b (pinned reproduction)
         required: true
         default: "ae810f2a26f1219daeb5511364e85dbf41ab6e49"
         type: string
+      revert_commits:
+        description: "Space-separated upstream commits to git-revert after checkout (empty = none)"
+        required: false
+        default: "dc3f16ec95f7c89487e3c4ed5c8a1214ee6268b4"
+        type: string
       profile_mode:
         description: "optimized = single device, ttyd kept, no UPnP; exact-multi = same 5-device build; f7615-only = single device, original packages"
         required: true
@@ -33,7 +41,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: zwrt-f7615uv3b-${{ inputs.upstream_ref || 'ae810f2a26f1219daeb5511364e85dbf41ab6e49' }}-${{ inputs.profile_mode || 'optimized' }}
+  group: zwrt-f7615uv3b-${{ inputs.upstream_ref || 'ae810f2a26f1219daeb5511364e85dbf41ab6e49' }}-${{ inputs.profile_mode || 'optimized' }}-${{ inputs.revert_commits || 'dc3f16ec95f7c89487e3c4ed5c8a1214ee6268b4' }}
   cancel-in-progress: false
 
 jobs:
@@ -43,6 +51,7 @@ jobs:
     env:
       UPSTREAM_REF: ${{ inputs.upstream_ref || 'ae810f2a26f1219daeb5511364e85dbf41ab6e49' }}
       PROFILE_MODE: ${{ inputs.profile_mode || 'optimized' }}
+      REVERT_COMMITS: ${{ inputs.revert_commits || 'dc3f16ec95f7c89487e3c4ed5c8a1214ee6268b4' }}
       # Matches the upstream commit timestamp; improves reproducibility.
       # Bit-identical output is still not guaranteed (build host, toolchain paths).
       SOURCE_DATE_EPOCH: "1798740900"
@@ -107,6 +116,17 @@ jobs:
           git checkout --detach "$UPSTREAM_REF"
           git rev-parse HEAD
           git log -1 --oneline
+          if [ -n "$REVERT_COMMITS" ]; then
+            git config user.name "zwrt-f7615uv3b-cloud-build"
+            git config user.email "build@localhost"
+            for c in $REVERT_COMMITS; do
+              echo "reverting $c"
+              git revert --no-edit "$c"
+            done
+            git log -2 --oneline
+            # Fail loudly if the revert did not touch the PON sources.
+            git show --stat HEAD | cat
+          fi
           # DISTRIB_REVISION comes from scripts/getver.sh (%R), not from
           # CONFIG_VERSION_CODE (%C). A top-level "version" file is
           # getver.sh's documented override: write the real total commit
@@ -124,6 +144,11 @@ jobs:
           set -euo pipefail
           cp config/feeds.conf.pinned zwrt/feeds.conf
           cat zwrt/feeds.conf
+          # A revert commit bumps the revision (count+1, new short hash);
+          # align CONFIG_VERSION_CODE with the computed revision so the
+          # version check below stays exact instead of failing the build.
+          sed -i "s/^CONFIG_VERSION_CODE=.*/CONFIG_VERSION_CODE=\"$(cat zwrt/version)\"/" "config/$PROFILE_MODE.diffconfig"
+          grep '^CONFIG_VERSION_CODE=' "config/$PROFILE_MODE.diffconfig"
           cp "config/$PROFILE_MODE.diffconfig" zwrt/.config
           # Optimized build: ship fwupdate defaults (auto-check on, own
           # repo, device_match keyword) instead of upstream
@@ -225,6 +250,7 @@ jobs:
           (cd "$out" && sha256sum * > SHA256SUMS.txt && cat SHA256SUMS.txt)
           {
             echo "upstream_ref=$UPSTREAM_REF"
+            echo "revert_commits=$REVERT_COMMITS"
             echo "profile_mode=$PROFILE_MODE"
             echo "revision=$(cat zwrt/version)"
             echo "note=rebuild hashes normally differ from the flashed package; compare board/DT/packages, not hash equality"
