@@ -1,12 +1,11 @@
 name: Build ZWRT F7615UV3b (pinned reproduction)
 
 # Push to main (config/workflow changes) or manual trigger. Defaults build
-# upstream 88db977 on master with dc3f16e + 0299e01 reverted (run #25,
-# 2027-01-02 daily auto-build: 81 new upstream commits since ae810f2,
-# 45 relevant / 36 irrelevant, incl. XG-PON cold-boot OMCI/Burst_Profile
-# fix ab52713 and O4 ranging recovery; device stuck at PON O3 on run #22,
-# run #23 reverting dc3f16e only still O3, run #24 reverting both not yet
-# flashed, so both reverts stay as scheduled default until user decides.)
+# upstream 88db977 on master, no reverts (run #25, 2027-01-02: run #20
+# verified PON O5, run #24 = ae810f2 minus dc3f16e+0299e01 still O3, so
+# both reverts are exonerated and dropped. 88db977 adds 81 commits since
+# ae810f2 incl. XG-PON registration fixes ab52713/a0d3930; this build
+# keeps all run #22 improvements plus upstream O3 fixes.)
 # PassWall + sing-box added 2026-12-27 for guest Wi-Fi VLESS subscription split routing.
 # optimized keeps ttyd for debugging (remove in a later build once stable);
 # UPnP stays removed.
@@ -26,7 +25,7 @@ name: Build ZWRT F7615UV3b (pinned reproduction)
       revert_commits:
         description: "Space-separated upstream commits to git-revert after checkout (empty = none)"
         required: false
-        default: "dc3f16ec95f7c89487e3c4ed5c8a1214ee6268b4 0299e01826bb6b2c6788641cfe3f2b3b340c5902"
+        default: "none"
         type: string
       profile_mode:
         description: "optimized = single device, ttyd kept, no UPnP; exact-multi = same 5-device build; f7615-only = single device, original packages"
@@ -42,7 +41,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: zwrt-f7615uv3b-${{ inputs.upstream_ref || '88db977a6ad025b1a88648eeb34a0d26406b220f' }}-${{ inputs.profile_mode || 'optimized' }}-${{ inputs.revert_commits || 'dc3f16ec95f7c89487e3c4ed5c8a1214ee6268b4 0299e01826bb6b2c6788641cfe3f2b3b340c5902' }}
+  group: zwrt-f7615uv3b-${{ inputs.upstream_ref || '88db977a6ad025b1a88648eeb34a0d26406b220f' }}-${{ inputs.profile_mode || 'optimized' }}-${{ inputs.revert_commits || 'none' }}
   cancel-in-progress: false
 
 jobs:
@@ -52,7 +51,7 @@ jobs:
     env:
       UPSTREAM_REF: ${{ inputs.upstream_ref || '88db977a6ad025b1a88648eeb34a0d26406b220f' }}
       PROFILE_MODE: ${{ inputs.profile_mode || 'optimized' }}
-      REVERT_COMMITS: ${{ inputs.revert_commits || 'dc3f16ec95f7c89487e3c4ed5c8a1214ee6268b4 0299e01826bb6b2c6788641cfe3f2b3b340c5902' }}
+      REVERT_COMMITS: ${{ inputs.revert_commits || 'none' }}
       # Matches the upstream commit timestamp; improves reproducibility.
       # Bit-identical output is still not guaranteed (build host, toolchain paths).
       SOURCE_DATE_EPOCH: "1798830611"
@@ -117,7 +116,7 @@ jobs:
           git checkout --detach "$UPSTREAM_REF"
           git rev-parse HEAD
           git log -1 --oneline
-          if [ -n "$REVERT_COMMITS" ]; then
+          if [ -n "$REVERT_COMMITS" ] && [ "$REVERT_COMMITS" != "none" ]; then
             git config user.name "zwrt-f7615uv3b-cloud-build"
             git config user.email "build@localhost"
             for c in $REVERT_COMMITS; do
