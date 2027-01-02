@@ -1,12 +1,12 @@
 name: Build ZWRT F7615UV3b (pinned reproduction)
 
 # Push to main (config/workflow changes) or manual trigger. Defaults build
-# upstream ae810f2 on master with dc3f16e + 0299e01 reverted (run #24,
-# 2027-01-02: device stuck at PON O3 after run #22, PLOAM rx=216 tx=0;
-# run #23 reverted dc3f16e only and was still O3, so dc3f16e is exonerated
-# as sole cause. 0299e01 added 10G-EPON/1G-EPON MAC init (+1136 lines in
-# nnp_pon_hw.c); the calibration script borrows 10G-EPON mode, so this is
-# the next suspect. Both reverse patches verified clean locally.)
+# upstream 88db977 on master with dc3f16e + 0299e01 reverted (run #25,
+# 2027-01-02 daily auto-build: 81 new upstream commits since ae810f2,
+# 45 relevant / 36 irrelevant, incl. XG-PON cold-boot OMCI/Burst_Profile
+# fix ab52713 and O4 ranging recovery; device stuck at PON O3 on run #22,
+# run #23 reverting dc3f16e only still O3, run #24 reverting both not yet
+# flashed, so both reverts stay as scheduled default until user decides.)
 # PassWall + sing-box added 2026-12-27 for guest Wi-Fi VLESS subscription split routing.
 # optimized keeps ttyd for debugging (remove in a later build once stable);
 # UPnP stays removed.
@@ -21,7 +21,7 @@ name: Build ZWRT F7615UV3b (pinned reproduction)
       upstream_ref:
         description: "fxfall/ZWRT commit (full or short hex SHA)"
         required: true
-        default: "ae810f2a26f1219daeb5511364e85dbf41ab6e49"
+        default: "88db977a6ad025b1a88648eeb34a0d26406b220f"
         type: string
       revert_commits:
         description: "Space-separated upstream commits to git-revert after checkout (empty = none)"
@@ -42,7 +42,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: zwrt-f7615uv3b-${{ inputs.upstream_ref || 'ae810f2a26f1219daeb5511364e85dbf41ab6e49' }}-${{ inputs.profile_mode || 'optimized' }}-${{ inputs.revert_commits || 'dc3f16ec95f7c89487e3c4ed5c8a1214ee6268b4 0299e01826bb6b2c6788641cfe3f2b3b340c5902' }}
+  group: zwrt-f7615uv3b-${{ inputs.upstream_ref || '88db977a6ad025b1a88648eeb34a0d26406b220f' }}-${{ inputs.profile_mode || 'optimized' }}-${{ inputs.revert_commits || 'dc3f16ec95f7c89487e3c4ed5c8a1214ee6268b4 0299e01826bb6b2c6788641cfe3f2b3b340c5902' }}
   cancel-in-progress: false
 
 jobs:
@@ -50,13 +50,13 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 360
     env:
-      UPSTREAM_REF: ${{ inputs.upstream_ref || 'ae810f2a26f1219daeb5511364e85dbf41ab6e49' }}
+      UPSTREAM_REF: ${{ inputs.upstream_ref || '88db977a6ad025b1a88648eeb34a0d26406b220f' }}
       PROFILE_MODE: ${{ inputs.profile_mode || 'optimized' }}
       REVERT_COMMITS: ${{ inputs.revert_commits || 'dc3f16ec95f7c89487e3c4ed5c8a1214ee6268b4 0299e01826bb6b2c6788641cfe3f2b3b340c5902' }}
       # Matches the upstream commit timestamp; improves reproducibility.
       # Bit-identical output is still not guaranteed (build host, toolchain paths).
-      SOURCE_DATE_EPOCH: "1798740900"
-      KBUILD_BUILD_TIMESTAMP: "Thu Dec 31 18:15:00 2026"
+      SOURCE_DATE_EPOCH: "1798830611"
+      KBUILD_BUILD_TIMESTAMP: "Fri Jan 01 19:10:11 2027"
       KBUILD_BUILD_USER: "runner"
       CCACHE_DIR: ${{ github.workspace }}/.ccache
     steps:
